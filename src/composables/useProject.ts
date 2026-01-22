@@ -1,0 +1,181 @@
+import { ref } from 'vue'
+import { supabase } from '@/lib/supabase'
+import type { Project, StorySection, Choice } from '@/types'
+
+export function useProject() {
+  const currentProject = ref<Project | null>(null)
+  const projectSections = ref<StorySection[]>([])
+  const projectChoices = ref<Choice[]>([])
+
+  const loadProjects = async (userId: string) => {
+    const { data, error } = await supabase
+      .from('projects')
+      .select('*')
+      .eq('user_id', userId)
+      .order('name')
+
+    if (error) throw error
+    return data || []
+  }
+
+  const createProject = async (userId: string, name: string, description: string | null) => {
+    const { data, error } = await supabase
+      .from('projects')
+      .insert({
+        user_id: userId,
+        name,
+        description,
+        status: 'draft',
+        last_edited_section_id: null
+      })
+      .select()
+      .single()
+
+    if (error) throw error
+    return data
+  }
+
+  const openProject = async (projectId: string) => {
+    // Load project
+    const { data: project, error: projectError } = await supabase
+      .from('projects')
+      .select('*')
+      .eq('id', projectId)
+      .single()
+
+    if (projectError) throw projectError
+    currentProject.value = project
+
+    // Load sections
+    const { data: sections, error: sectionsError } = await supabase
+      .from('story_sections')
+      .select('*')
+      .eq('project_id', projectId)
+
+    if (sectionsError) throw sectionsError
+    projectSections.value = sections || []
+
+    // Load choices
+    const { data: choices, error: choicesError } = await supabase
+      .from('choices')
+      .select('*')
+      .eq('project_id', projectId)
+
+    if (choicesError) throw choicesError
+    projectChoices.value = choices || []
+  }
+
+  const saveProject = async (lastEditedSectionId?: string | null) => {
+    if (!currentProject.value || currentProject.value.status !== 'draft') {
+      throw new Error('Cannot save project: not in draft status')
+    }
+
+    const updateData: any = {}
+    if (lastEditedSectionId !== undefined) {
+      updateData.last_edited_section_id = lastEditedSectionId
+    } else {
+      updateData.last_edited_section_id = currentProject.value.last_edited_section_id
+    }
+
+    const { error } = await supabase
+      .from('projects')
+      .update(updateData)
+      .eq('id', currentProject.value.id)
+
+    if (error) throw error
+    
+    if (currentProject.value) {
+      currentProject.value.last_edited_section_id = updateData.last_edited_section_id
+    }
+  }
+
+  const submitProject = async () => {
+    if (!currentProject.value) {
+      throw new Error('No project open')
+    }
+
+    const { error } = await supabase
+      .from('projects')
+      .update({ status: 'submitted' })
+      .eq('id', currentProject.value.id)
+
+    if (error) throw error
+    currentProject.value.status = 'submitted'
+  }
+
+  const getApprovedContent = async () => {
+    // Get approved project IDs first
+    const { data: approvedProjects, error: projectsError } = await supabase
+      .from('projects')
+      .select('id')
+      .eq('status', 'approved')
+
+    if (projectsError) throw projectsError
+
+    const approvedProjectIds = (approvedProjects || []).map(p => p.id)
+
+    if (approvedProjectIds.length === 0) {
+      return { sections: [], choices: [] }
+    }
+
+    const { data: sections, error: sectionsError } = await supabase
+      .from('story_sections')
+      .select('*')
+      .in('project_id', approvedProjectIds)
+
+    if (sectionsError) throw sectionsError
+
+    const { data: choices, error: choicesError } = await supabase
+      .from('choices')
+      .select('*')
+      .in('project_id', approvedProjectIds)
+
+    if (choicesError) throw choicesError
+
+    return {
+      sections: sections || [],
+      choices: choices || []
+    }
+  }
+
+  const getProjectContent = async (projectId: string) => {
+    const { data: sections, error: sectionsError } = await supabase
+      .from('story_sections')
+      .select('*')
+      .eq('project_id', projectId)
+
+    if (sectionsError) throw sectionsError
+
+    const { data: choices, error: choicesError } = await supabase
+      .from('choices')
+      .select('*')
+      .eq('project_id', projectId)
+
+    if (choicesError) throw choicesError
+
+    return {
+      sections: sections || [],
+      choices: choices || []
+    }
+  }
+
+  const closeProject = () => {
+    currentProject.value = null
+    projectSections.value = []
+    projectChoices.value = []
+  }
+
+  return {
+    currentProject,
+    projectSections,
+    projectChoices,
+    loadProjects,
+    createProject,
+    openProject,
+    saveProject,
+    submitProject,
+    getApprovedContent,
+    getProjectContent,
+    closeProject
+  }
+}
