@@ -20,7 +20,7 @@
             Write Mode
           </button>
         </div>
-        
+
         <div class="float-end" v-if="mode === 'write'">
           <ProjectManager />
         </div>
@@ -42,13 +42,9 @@
           >
             Project Content
           </div>
-          <div
-            v-else-if="mode === 'write'"
-            class="badge bg-success mb-2"
-          >
-            Approved Content
-          </div>
-          
+          <div v-else-if="mode === 'write'" class="badge bg-success mb-2">Approved Content</div>
+
+          <!-- eslint-disable-next-line vue/no-v-html -->
           <div class="story-content" v-html="formatContent(currentSection.content)"></div>
         </div>
       </div>
@@ -84,11 +80,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
+
+import ProjectManager from '@/components/ProjectManager.vue'
+import StoryEditor from '@/components/StoryEditor.vue'
 import { useMode } from '@/composables/useMode'
 import { useProject } from '@/composables/useProject'
 import { useRealtime } from '@/composables/useRealtime'
-import ProjectManager from '@/components/ProjectManager.vue'
-import StoryEditor from '@/components/StoryEditor.vue'
 import type { StorySection, Choice } from '@/types'
 
 const { mode, setMode } = useMode()
@@ -103,19 +100,21 @@ const loading = ref(true)
 const currentSection = computed(() => {
   if (!currentSectionId.value) {
     // Find first section (start of story)
-    const allSections = mode.value === 'write' && currentProject.value
-      ? [...approvedSections.value, ...projectSections.value]
-      : approvedSections.value
-    
+    const allSections =
+      mode.value === 'write' && currentProject.value
+        ? [...approvedSections.value, ...projectSections.value]
+        : approvedSections.value
+
     if (allSections.length > 0) {
       return allSections[0]
     }
     return null
   }
 
-  const allSections = mode.value === 'write' && currentProject.value
-    ? [...approvedSections.value, ...projectSections.value]
-    : approvedSections.value
+  const allSections =
+    mode.value === 'write' && currentProject.value
+      ? [...approvedSections.value, ...projectSections.value]
+      : approvedSections.value
 
   return allSections.find(s => s.id === currentSectionId.value) || null
 })
@@ -123,11 +122,12 @@ const currentSection = computed(() => {
 const availableChoices = computed(() => {
   if (!currentSection.value) return []
 
-  const allChoices = mode.value === 'write' && currentProject.value
-    ? [...approvedChoices.value, ...projectChoices.value]
-    : approvedChoices.value
+  const allChoices =
+    mode.value === 'write' && currentProject.value
+      ? [...approvedChoices.value, ...projectChoices.value]
+      : approvedChoices.value
 
-  return allChoices.filter(c => c.from_section_id === currentSection.value!.id)
+  return allChoices.filter(c => c.from_section_id === currentSection.value?.id)
 })
 
 const isProjectSection = (section: StorySection) => {
@@ -155,7 +155,7 @@ const loadContent = async () => {
     const content = await getApprovedContent()
     approvedSections.value = content.sections
     approvedChoices.value = content.choices
-    
+
     // Reset to start if no current section
     if (!currentSectionId.value && approvedSections.value.length > 0) {
       currentSectionId.value = null // Will trigger computed to find first section
@@ -168,33 +168,37 @@ const loadContent = async () => {
 }
 
 // Watch for project changes in write mode
-watch([() => currentProject.value, () => mode.value], async () => {
-  if (mode.value === 'write' && currentProject.value) {
-    // Project content is already loaded in useProject
-    // Navigate to last edited section if available
-    if (currentProject.value.last_edited_section_id) {
-      currentSectionId.value = currentProject.value.last_edited_section_id
+watch(
+  [() => currentProject.value, () => mode.value],
+  async () => {
+    if (mode.value === 'write' && currentProject.value) {
+      // Project content is already loaded in useProject
+      // Navigate to last edited section if available
+      if (currentProject.value.last_edited_section_id) {
+        currentSectionId.value = currentProject.value.last_edited_section_id
+      }
     }
-  }
-  await loadContent()
-}, { immediate: false })
+    await loadContent()
+  },
+  { immediate: false },
+)
 
 // Real-time updates
 useRealtime('projects', () => {
-  loadContent()
+  void loadContent()
 })
 
 useRealtime('story_sections', () => {
-  loadContent()
+  void loadContent()
 })
 
 useRealtime('choices', () => {
-  loadContent()
+  void loadContent()
 })
 
 onMounted(async () => {
   await loadContent()
-  
+
   // Auto-switch to write mode when project is opened
   if (currentProject.value) {
     setMode('write')

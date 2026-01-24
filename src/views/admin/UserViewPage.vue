@@ -1,14 +1,9 @@
 <template>
   <div class="container mt-4">
     <h2>User View</h2>
-    
+
     <div class="mb-3">
-      <input
-        type="text"
-        class="form-control"
-        placeholder="Search users..."
-        v-model="searchQuery"
-      />
+      <input type="text" class="form-control" placeholder="Search users..." v-model="searchQuery" />
     </div>
 
     <div v-if="loading" class="text-center">
@@ -39,10 +34,7 @@
             </td>
             <td>{{ user.contributions || 0 }}</td>
             <td>
-              <button
-                class="btn btn-sm btn-primary"
-                @click="viewUserContributions(user.id)"
-              >
+              <button class="btn btn-sm btn-primary" @click="viewUserContributions(user.id)">
                 View Contributions
               </button>
             </td>
@@ -61,7 +53,11 @@
         <div class="modal-content">
           <div class="modal-header">
             <h5 class="modal-title">Contributions by {{ selectedUserName }}</h5>
-            <button type="button" class="btn-close" @click="showContributionsModal = false"></button>
+            <button
+              type="button"
+              class="btn-close"
+              @click="showContributionsModal = false"
+            ></button>
           </div>
           <div class="modal-body">
             <div v-if="userContributions.length === 0" class="alert alert-info">
@@ -90,6 +86,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+
 import { supabase } from '@/lib/supabase'
 import type { Project } from '@/types'
 
@@ -110,11 +107,11 @@ const selectedUserName = ref('')
 
 const filteredUsers = computed(() => {
   if (!searchQuery.value) return users.value
-  
+
   const query = searchQuery.value.toLowerCase()
-  return users.value.filter(user =>
-    (user.display_name?.toLowerCase().includes(query)) ||
-    (user.email?.toLowerCase().includes(query))
+  return users.value.filter(
+    user =>
+      user.display_name?.toLowerCase().includes(query) || user.email?.toLowerCase().includes(query),
   )
 })
 
@@ -131,26 +128,28 @@ const loadUsers = async () => {
     // Get user emails from auth (we'll need to query this differently)
     // For now, just use profiles
     const usersWithContributions = await Promise.all(
-      (profiles || []).map(async (profile) => {
-        // Count contributions (sections + choices)
-        const { count: sectionsCount } = await supabase
-          .from('story_sections')
-          .select('*', { count: 'exact', head: true })
-          .eq('author_id', profile.id)
+      (profiles as unknown[]).map(
+        async (profile: { id: string; display_name: string | null; role: string }) => {
+          // Count contributions (sections + choices)
+          const { count: sectionsCount } = await supabase
+            .from('story_sections')
+            .select('*', { count: 'exact', head: true })
+            .eq('author_id', profile.id)
 
-        const { count: choicesCount } = await supabase
-          .from('choices')
-          .select('*', { count: 'exact', head: true })
-          .eq('author_id', profile.id)
+          const { count: choicesCount } = await supabase
+            .from('choices')
+            .select('*', { count: 'exact', head: true })
+            .eq('author_id', profile.id)
 
-        return {
-          id: profile.id,
-          display_name: profile.display_name,
-          email: null, // Would need to get from auth.users
-          role: profile.role,
-          contributions: (sectionsCount || 0) + (choicesCount || 0)
-        }
-      })
+          return {
+            id: profile.id,
+            display_name: profile.display_name,
+            email: null, // Would need to get from auth.users
+            role: profile.role,
+            contributions: (sectionsCount ?? 0) + (choicesCount ?? 0),
+          }
+        },
+      ),
     )
 
     users.value = usersWithContributions
@@ -163,16 +162,13 @@ const loadUsers = async () => {
 
 const viewUserContributions = async (userId: string) => {
   try {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .eq('user_id', userId)
+    const { data, error } = await supabase.from('projects').select('*').eq('user_id', userId)
 
     if (error) throw error
 
-    userContributions.value = data || []
+    userContributions.value = data as Project[]
     const user = users.value.find(u => u.id === userId)
-    selectedUserName.value = user?.display_name || 'User'
+    selectedUserName.value = user?.display_name ?? 'User'
     showContributionsModal.value = true
   } catch (error) {
     console.error('Error loading user contributions:', error)
@@ -180,6 +176,6 @@ const viewUserContributions = async (userId: string) => {
 }
 
 onMounted(() => {
-  loadUsers()
+  void loadUsers()
 })
 </script>

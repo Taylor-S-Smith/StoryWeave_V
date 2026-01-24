@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+
 import { supabase } from '@/lib/supabase'
 import type { Project, StorySection, Choice } from '@/types'
 
@@ -7,7 +8,7 @@ export function useProject() {
   const projectSections = ref<StorySection[]>([])
   const projectChoices = ref<Choice[]>([])
 
-  const loadProjects = async (userId: string) => {
+  const loadProjects = async (userId: string): Promise<Project[]> => {
     const { data, error } = await supabase
       .from('projects')
       .select('*')
@@ -15,10 +16,14 @@ export function useProject() {
       .order('name')
 
     if (error) throw error
-    return data || []
+    return data as Project[]
   }
 
-  const createProject = async (userId: string, name: string, description: string | null) => {
+  const createProject = async (
+    userId: string,
+    name: string,
+    description: string | null,
+  ): Promise<Project> => {
     const { data, error } = await supabase
       .from('projects')
       .insert({
@@ -26,10 +31,10 @@ export function useProject() {
         name,
         description,
         status: 'draft',
-        last_edited_section_id: null
+        last_edited_section_id: null,
       })
       .select()
-      .single()
+      .single<Project>()
 
     if (error) throw error
     return data
@@ -41,7 +46,7 @@ export function useProject() {
       .from('projects')
       .select('*')
       .eq('id', projectId)
-      .single()
+      .single<Project>()
 
     if (projectError) throw projectError
     currentProject.value = project
@@ -53,7 +58,7 @@ export function useProject() {
       .eq('project_id', projectId)
 
     if (sectionsError) throw sectionsError
-    projectSections.value = sections || []
+    projectSections.value = sections as StorySection[]
 
     // Load choices
     const { data: choices, error: choicesError } = await supabase
@@ -62,7 +67,7 @@ export function useProject() {
       .eq('project_id', projectId)
 
     if (choicesError) throw choicesError
-    projectChoices.value = choices || []
+    projectChoices.value = choices as Choice[]
   }
 
   const saveProject = async (lastEditedSectionId?: string | null) => {
@@ -70,7 +75,7 @@ export function useProject() {
       throw new Error('Cannot save project: not in draft status')
     }
 
-    const updateData: any = {}
+    const updateData: { last_edited_section_id?: string | null } = {}
     if (lastEditedSectionId !== undefined) {
       updateData.last_edited_section_id = lastEditedSectionId
     } else {
@@ -83,10 +88,8 @@ export function useProject() {
       .eq('id', currentProject.value.id)
 
     if (error) throw error
-    
-    if (currentProject.value) {
-      currentProject.value.last_edited_section_id = updateData.last_edited_section_id
-    }
+
+    currentProject.value.last_edited_section_id = updateData.last_edited_section_id
   }
 
   const submitProject = async () => {
@@ -112,7 +115,7 @@ export function useProject() {
 
     if (projectsError) throw projectsError
 
-    const approvedProjectIds = (approvedProjects || []).map(p => p.id)
+    const approvedProjectIds = approvedProjects.map((p: { id: string }) => p.id)
 
     if (approvedProjectIds.length === 0) {
       return { sections: [], choices: [] }
@@ -133,8 +136,8 @@ export function useProject() {
     if (choicesError) throw choicesError
 
     return {
-      sections: sections || [],
-      choices: choices || []
+      sections: sections as StorySection[],
+      choices: choices as Choice[],
     }
   }
 
@@ -154,8 +157,8 @@ export function useProject() {
     if (choicesError) throw choicesError
 
     return {
-      sections: sections || [],
-      choices: choices || []
+      sections: sections as StorySection[],
+      choices: choices as Choice[],
     }
   }
 
@@ -176,6 +179,6 @@ export function useProject() {
     submitProject,
     getApprovedContent,
     getProjectContent,
-    closeProject
+    closeProject,
   }
 }

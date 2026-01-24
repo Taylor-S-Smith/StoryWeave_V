@@ -1,7 +1,7 @@
 <template>
   <div class="container mt-4">
     <h2>Pending Approval</h2>
-    
+
     <div v-if="loading" class="text-center">
       <div class="spinner-border" role="status">
         <span class="visually-hidden">Loading...</span>
@@ -38,22 +38,32 @@
         </div>
         <div class="card-body">
           <p v-if="project.description">{{ project.description }}</p>
-          
+
           <div v-if="projectContent[project.id]">
             <h6>Sections:</h6>
-            <div v-for="section in projectContent[project.id].sections" :key="section.id" class="card mb-2">
+            <div
+              v-for="section in projectContent[project.id].sections"
+              :key="section.id"
+              class="card mb-2"
+            >
               <div class="card-body">
                 <p>{{ section.content }}</p>
               </div>
             </div>
 
             <h6 class="mt-3">Choices:</h6>
-            <div v-for="choice in projectContent[project.id].choices" :key="choice.id" class="card mb-2">
+            <div
+              v-for="choice in projectContent[project.id].choices"
+              :key="choice.id"
+              class="card mb-2"
+            >
               <div class="card-body">
-                <p><strong>{{ choice.text }}</strong></p>
+                <p>
+                  <strong>{{ choice.text }}</strong>
+                </p>
                 <small class="text-muted">
-                  From: {{ choice.from_section_id?.substring(0, 8) }}... 
-                  To: {{ choice.to_section_id?.substring(0, 8) }}...
+                  From: {{ choice.from_section_id?.substring(0, 8) }}... To:
+                  {{ choice.to_section_id?.substring(0, 8) }}...
                 </small>
               </div>
             </div>
@@ -66,14 +76,16 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { supabase } from '@/lib/supabase'
+
 import { useProject } from '@/composables/useProject'
+import { errorMessage } from '@/lib/errorMessage'
+import { supabase } from '@/lib/supabase'
 import type { Project, StorySection, Choice } from '@/types'
 
 const { getProjectContent } = useProject()
 
 const pendingProjects = ref<Project[]>([])
-const projectContent = ref<Record<string, { sections: StorySection[], choices: Choice[] }>>({})
+const projectContent = ref<Record<string, { sections: StorySection[]; choices: Choice[] }>>({})
 const loading = ref(true)
 const processing = ref(false)
 
@@ -87,7 +99,7 @@ const loadPendingProjects = async () => {
       .order('name')
 
     if (error) throw error
-    pendingProjects.value = data || []
+    pendingProjects.value = data as Project[]
 
     // Load content for each project
     for (const project of pendingProjects.value) {
@@ -115,15 +127,16 @@ const approveProject = async (projectId: string) => {
 
     await loadPendingProjects()
     alert('Project approved successfully')
-  } catch (error: any) {
-    alert('Error approving project: ' + (error.message || 'Unknown error'))
+  } catch (error: unknown) {
+    alert('Error approving project: ' + errorMessage(error))
   } finally {
     processing.value = false
   }
 }
 
 const rejectProject = async (projectId: string) => {
-  if (!confirm('Are you sure you want to reject this project? It will be set back to draft.')) return
+  if (!confirm('Are you sure you want to reject this project? It will be set back to draft.'))
+    return
 
   processing.value = true
   try {
@@ -136,14 +149,14 @@ const rejectProject = async (projectId: string) => {
 
     await loadPendingProjects()
     alert('Project rejected and set back to draft')
-  } catch (error: any) {
-    alert('Error rejecting project: ' + (error.message || 'Unknown error'))
+  } catch (error: unknown) {
+    alert('Error rejecting project: ' + errorMessage(error))
   } finally {
     processing.value = false
   }
 }
 
 onMounted(() => {
-  loadPendingProjects()
+  void loadPendingProjects()
 })
 </script>

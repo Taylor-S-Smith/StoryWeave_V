@@ -1,18 +1,10 @@
 <template>
   <div>
-    <button
-      class="btn btn-primary"
-      @click="showCreateModal = true"
-      v-if="!currentProject"
-    >
+    <button class="btn btn-primary" @click="showCreateModal = true" v-if="!currentProject">
       Create Project
     </button>
-    
-    <button
-      class="btn btn-secondary"
-      @click="showOpenModal = true"
-      v-if="!currentProject"
-    >
+
+    <button class="btn btn-secondary" @click="showOpenModal = true" v-if="!currentProject">
       Open Project
     </button>
 
@@ -21,15 +13,21 @@
         {{ currentProject.status }}
       </span>
       <span class="me-2">{{ currentProject.name }}</span>
-      <button class="btn btn-sm btn-outline-secondary me-2" @click="handleSave" :disabled="currentProject.status !== 'draft'">
+      <button
+        class="btn btn-sm btn-outline-secondary me-2"
+        @click="handleSave"
+        :disabled="currentProject.status !== 'draft'"
+      >
         Save
       </button>
-      <button class="btn btn-sm btn-success me-2" @click="handleSubmit" :disabled="currentProject.status !== 'draft'">
+      <button
+        class="btn btn-sm btn-success me-2"
+        @click="handleSubmit"
+        :disabled="currentProject.status !== 'draft'"
+      >
         Submit
       </button>
-      <button class="btn btn-sm btn-outline-danger" @click="handleClose">
-        Close
-      </button>
+      <button class="btn btn-sm btn-outline-danger" @click="handleClose">Close</button>
     </div>
 
     <!-- Create Project Modal -->
@@ -70,7 +68,12 @@
             <button type="button" class="btn btn-secondary" @click="showCreateModal = false">
               Cancel
             </button>
-            <button type="button" class="btn btn-primary" @click="handleCreate" :disabled="!newProjectName">
+            <button
+              type="button"
+              class="btn btn-primary"
+              @click="handleCreate"
+              :disabled="!newProjectName"
+            >
               Create
             </button>
           </div>
@@ -132,16 +135,24 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
+
 import { useAuth } from '@/composables/useAuth'
-import { useProject } from '@/composables/useProject'
 import { useMode } from '@/composables/useMode'
-import { useRouter } from 'vue-router'
+import { useProject } from '@/composables/useProject'
+import { errorMessage } from '@/lib/errorMessage'
 import type { Project } from '@/types'
 
 const { user } = useAuth()
-const { currentProject, loadProjects, createProject, openProject, saveProject, submitProject, closeProject } = useProject()
+const {
+  currentProject,
+  loadProjects,
+  createProject,
+  openProject,
+  saveProject,
+  submitProject,
+  closeProject,
+} = useProject()
 const { setMode } = useMode()
-const router = useRouter()
 
 const showCreateModal = ref(false)
 const showOpenModal = ref(false)
@@ -170,15 +181,15 @@ const handleCreate = async () => {
     const project = await createProject(
       user.value.id,
       newProjectName.value,
-      newProjectDescription.value || null
+      newProjectDescription.value || null,
     )
     await openProject(project.id)
     setMode('write')
     showCreateModal.value = false
     newProjectName.value = ''
     newProjectDescription.value = ''
-  } catch (error: any) {
-    alert('Error creating project: ' + (error.message || 'Unknown error'))
+  } catch (error: unknown) {
+    alert('Error creating project: ' + errorMessage(error))
   }
 }
 
@@ -187,13 +198,13 @@ const handleOpen = async (projectId: string) => {
     await openProject(projectId)
     setMode('write')
     showOpenModal.value = false
-    
+
     // Navigate to last edited section if available
     if (currentProject.value?.last_edited_section_id) {
       // This will be handled by ReadingPage
     }
-  } catch (error: any) {
-    alert('Error opening project: ' + (error.message || 'Unknown error'))
+  } catch (error: unknown) {
+    alert('Error opening project: ' + errorMessage(error))
   }
 }
 
@@ -205,23 +216,27 @@ const handleSave = async () => {
     // For now, just save with current last_edited_section_id
     await saveProject()
     alert('Project saved successfully')
-  } catch (error: any) {
-    alert('Error saving project: ' + (error.message || 'Unknown error'))
+  } catch (error: unknown) {
+    alert('Error saving project: ' + errorMessage(error))
   }
 }
 
 const handleSubmit = async () => {
   if (!currentProject.value) return
 
-  if (!confirm('Are you sure you want to submit this project for review? It will be locked from further edits.')) {
+  if (
+    !confirm(
+      'Are you sure you want to submit this project for review? It will be locked from further edits.',
+    )
+  ) {
     return
   }
 
   try {
     await submitProject()
     alert('Project submitted for review')
-  } catch (error: any) {
-    alert('Error submitting project: ' + (error.message || 'Unknown error'))
+  } catch (error: unknown) {
+    alert('Error submitting project: ' + errorMessage(error))
   }
 }
 
@@ -236,7 +251,7 @@ const loadUserProjects = async () => {
   loadingProjects.value = true
   try {
     projects.value = await loadProjects(user.value.id)
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error loading projects:', error)
   } finally {
     loadingProjects.value = false
@@ -244,15 +259,15 @@ const loadUserProjects = async () => {
 }
 
 onMounted(() => {
-  if (showOpenModal) {
-    loadUserProjects()
+  if (showOpenModal.value) {
+    void loadUserProjects()
   }
 })
 
 // Reload projects when modal opens
-watch(showOpenModal, (isOpen) => {
+watch(showOpenModal, isOpen => {
   if (isOpen) {
-    loadUserProjects()
+    void loadUserProjects()
   }
 })
 </script>

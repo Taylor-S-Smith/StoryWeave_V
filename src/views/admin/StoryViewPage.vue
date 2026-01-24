@@ -1,7 +1,7 @@
 <template>
   <div class="container mt-4">
     <h2>Story View</h2>
-    
+
     <div class="mb-3">
       <label class="form-label">Filter by Project:</label>
       <select class="form-select" v-model="selectedProjectId" @change="loadStory">
@@ -18,15 +18,16 @@
       </div>
     </div>
 
-    <div id="story-network" style="height: 600px; border: 1px solid #ccc;"></div>
+    <div id="story-network" style="height: 600px; border: 1px solid #ccc"></div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
 import { Network, Data } from 'vis-network'
-import { supabase } from '@/lib/supabase'
+import { ref, onMounted, onUnmounted } from 'vue'
+
 import { useProject } from '@/composables/useProject'
+import { supabase } from '@/lib/supabase'
 import type { Project, StorySection, Choice } from '@/types'
 
 const { getApprovedContent, getProjectContent } = useProject()
@@ -57,35 +58,35 @@ const loadStory = async () => {
       id: section.id,
       label: section.content.substring(0, 50) + (section.content.length > 50 ? '...' : ''),
       title: section.content,
-      color: selectedProjectId.value ? '#97C2FC' : '#FFE6CC'
+      color: selectedProjectId.value ? '#97C2FC' : '#FFE6CC',
     }))
 
     const edges = choices
       .filter(c => c.from_section_id && c.to_section_id)
       .map(choice => ({
         id: choice.id,
-        from: choice.from_section_id!,
-        to: choice.to_section_id!,
+        from: choice.from_section_id ?? '',
+        to: choice.to_section_id ?? '',
         label: choice.text,
-        arrows: 'to'
+        arrows: 'to',
       }))
 
     const data: Data = { nodes, edges }
     const options = {
       nodes: {
         shape: 'box',
-        font: { size: 12 }
+        font: { size: 12 },
       },
       edges: {
         font: { size: 10, align: 'middle' },
-        smooth: true
+        smooth: true,
       },
       layout: {
-        hierarchical: false
+        hierarchical: false,
       },
       physics: {
-        enabled: true
-      }
+        enabled: true,
+      },
     }
 
     const container = document.getElementById('story-network')
@@ -108,7 +109,7 @@ const loadApprovedProjects = async () => {
       .order('name')
 
     if (error) throw error
-    approvedProjects.value = data || []
+    approvedProjects.value = data as Project[]
   } catch (error) {
     console.error('Error loading approved projects:', error)
   }
@@ -117,5 +118,12 @@ const loadApprovedProjects = async () => {
 onMounted(async () => {
   await loadApprovedProjects()
   await loadStory()
+})
+
+onUnmounted(() => {
+  if (network) {
+    network.destroy()
+    network = null
+  }
 })
 </script>

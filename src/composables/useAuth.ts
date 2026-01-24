@@ -1,6 +1,7 @@
-import { ref, onMounted } from 'vue'
-import { supabase } from '@/lib/supabase'
 import type { User } from '@supabase/supabase-js'
+import { ref, onMounted } from 'vue'
+
+import { supabase } from '@/lib/supabase'
 import type { UserProfile } from '@/types'
 
 export function useAuth() {
@@ -9,7 +10,9 @@ export function useAuth() {
   const loading = ref(true)
 
   const loadUser = async () => {
-    const { data: { session } } = await supabase.auth.getSession()
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
     user.value = session?.user ?? null
 
     if (session?.user) {
@@ -23,7 +26,7 @@ export function useAuth() {
       .from('user_profiles')
       .select('*')
       .eq('id', userId)
-      .single()
+      .single<UserProfile>()
 
     if (error && error.code !== 'PGRST116') {
       console.error('Error loading profile:', error)
@@ -36,43 +39,36 @@ export function useAuth() {
   const signIn = async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
-      password
+      password,
     })
 
     if (error) throw error
-    if (data.user) {
-      user.value = data.user
-      await loadProfile(data.user.id)
-    }
+    user.value = data.user
+    await loadProfile(data.user.id)
     return data
   }
 
   const signUp = async (email: string, password: string, displayName: string) => {
     const { data, error } = await supabase.auth.signUp({
       email,
-      password
+      password,
     })
 
     if (error) throw error
 
-    if (data.user) {
-      // Create user profile
-      const { error: profileError } = await supabase
-        .from('user_profiles')
-        .insert({
-          id: data.user.id,
-          role: 'user',
-          display_name: displayName
-        })
+    // Create user profile
+    const { error: profileError } = await supabase.from('user_profiles').insert({
+      id: data.user?.id,
+      role: 'user',
+      display_name: displayName,
+    })
 
-      if (profileError) {
-        console.error('Error creating profile:', profileError)
-      }
-
-      user.value = data.user
-      await loadProfile(data.user.id)
+    if (profileError) {
+      console.error('Error creating profile:', profileError)
     }
 
+    user.value = data.user
+    await loadProfile(data.user?.id ?? '')
     return data
   }
 
@@ -84,12 +80,12 @@ export function useAuth() {
   }
 
   onMounted(() => {
-    loadUser()
+    void loadUser()
 
     supabase.auth.onAuthStateChange((_event, session) => {
       user.value = session?.user ?? null
       if (session?.user) {
-        loadProfile(session.user.id)
+        void loadProfile(session.user.id)
       } else {
         userProfile.value = null
       }
@@ -102,6 +98,6 @@ export function useAuth() {
     loading,
     signIn,
     signUp,
-    logout
+    logout,
   }
 }

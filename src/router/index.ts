@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { supabase } from '@/lib/supabase'
 import type { RouteLocationNormalized } from 'vue-router'
+
+import { supabase } from '@/lib/supabase'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -9,37 +10,39 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('@/views/ReadingPage.vue'),
-      meta: { requiresAuth: true }
+      meta: { requiresAuth: true },
     },
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/LoginPage.vue')
+      component: () => import('@/views/LoginPage.vue'),
     },
     {
       path: '/admin/pending',
       name: 'pending-approval',
       component: () => import('@/views/admin/PendingApprovalPage.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true }
+      meta: { requiresAuth: true, requiresAdmin: true },
     },
     {
       path: '/admin/story',
       name: 'story-view',
       component: () => import('@/views/admin/StoryViewPage.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true }
+      meta: { requiresAuth: true, requiresAdmin: true },
     },
     {
       path: '/admin/users',
       name: 'user-view',
       component: () => import('@/views/admin/UserViewPage.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true }
-    }
-  ]
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+  ],
 })
 
-router.beforeEach(async (to: RouteLocationNormalized, from, next) => {
-  const { data: { session } } = await supabase.auth.getSession()
-  
+router.beforeEach(async (to: RouteLocationNormalized, _from, next) => {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+
   if (to.meta.requiresAuth && !session) {
     next('/login')
     return
@@ -50,13 +53,13 @@ router.beforeEach(async (to: RouteLocationNormalized, from, next) => {
       next('/login')
       return
     }
-    
+
     const { data: profile } = await supabase
       .from('user_profiles')
       .select('role')
       .eq('id', session.user.id)
       .single()
-    
+
     if (profile?.role !== 'admin') {
       next('/')
       return

@@ -1,30 +1,30 @@
 import { onMounted, onUnmounted } from 'vue'
+
 import { supabase } from '@/lib/supabase'
 
-export function useRealtime(
-  table: string,
-  callback: (payload: any) => void
-) {
-  let channel: any = null
+export function useRealtime(table: string, callback: (payload: unknown) => void) {
+  let channel: ReturnType<typeof supabase.channel> | null = null
 
   onMounted(() => {
-    channel = supabase
+    const ch = supabase
       .channel(`${table}-changes`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
-          table
+          table,
         },
-        callback
+        callback,
       )
       .subscribe()
+    channel = ch
+    void ch
   })
 
   onUnmounted(() => {
     if (channel) {
-      supabase.removeChannel(channel)
+      void supabase.removeChannel(channel)
     }
   })
 }

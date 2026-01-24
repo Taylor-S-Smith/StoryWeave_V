@@ -43,8 +43,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useAuth } from '@/composables/useAuth'
 import { useRouter } from 'vue-router'
+
+import { useAuth } from '@/composables/useAuth'
 
 const { user, userProfile, logout } = useAuth()
 const router = useRouter()
@@ -53,7 +54,7 @@ const isAdmin = computed(() => userProfile.value?.role === 'admin')
 
 const handleLogout = async () => {
   await logout()
-  router.push('/login')
+  await router.push('/login')
 }
 </script>
 

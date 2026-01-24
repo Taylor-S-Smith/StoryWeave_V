@@ -5,7 +5,7 @@
         <div class="card">
           <div class="card-body">
             <h2 class="card-title text-center mb-4">{{ isSignUp ? 'Sign Up' : 'Login' }}</h2>
-            
+
             <form @submit.prevent="handleSubmit">
               <div class="mb-3" v-if="isSignUp">
                 <label for="displayName" class="form-label">Display Name</label>
@@ -17,18 +17,12 @@
                   required
                 />
               </div>
-              
+
               <div class="mb-3">
                 <label for="email" class="form-label">Email</label>
-                <input
-                  type="email"
-                  class="form-control"
-                  id="email"
-                  v-model="email"
-                  required
-                />
+                <input type="email" class="form-control" id="email" v-model="email" required />
               </div>
-              
+
               <div class="mb-3">
                 <label for="password" class="form-label">Password</label>
                 <input
@@ -39,22 +33,20 @@
                   required
                 />
               </div>
-              
+
               <div v-if="error" class="alert alert-danger" role="alert">
                 {{ error }}
               </div>
-              
+
               <button type="submit" class="btn btn-primary w-100 mb-3" :disabled="loading">
                 {{ isSignUp ? 'Sign Up' : 'Login' }}
               </button>
-              
+
               <div class="text-center">
-                <button
-                  type="button"
-                  class="btn btn-link"
-                  @click="isSignUp = !isSignUp"
-                >
-                  {{ isSignUp ? 'Already have an account? Login' : "Don't have an account? Sign Up" }}
+                <button type="button" class="btn btn-link" @click="isSignUp = !isSignUp">
+                  {{
+                    isSignUp ? 'Already have an account? Login' : "Don't have an account? Sign Up"
+                  }}
                 </button>
               </div>
             </form>
@@ -68,7 +60,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+
 import { useAuth } from '@/composables/useAuth'
+import { errorMessage } from '@/lib/errorMessage'
 
 const router = useRouter()
 const { signIn, signUp } = useAuth()
@@ -90,9 +84,9 @@ const handleSubmit = async () => {
     } else {
       await signIn(email.value, password.value)
     }
-    router.push('/')
-  } catch (err: any) {
-    error.value = err.message || 'An error occurred'
+    await router.push('/')
+  } catch (err: unknown) {
+    error.value = errorMessage(err)
   } finally {
     loading.value = false
   }

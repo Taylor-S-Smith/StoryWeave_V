@@ -89,7 +89,9 @@ export default [
         parser: tsParser,
         ecmaVersion: 'latest',
         sourceType: 'module',
-        project: './tsconfig.eslint.json',
+        projectService: {
+          defaultProject: './tsconfig.eslint.json',
+        },
         tsconfigRootDir: __dirname,
         extraFileExtensions: ['.vue'],
       },
