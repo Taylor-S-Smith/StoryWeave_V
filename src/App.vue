@@ -52,7 +52,7 @@ const router = useRouter()
 
 const isAdmin = computed(() => userProfile.value?.role === 'admin')
 
-const handleLogout = async () => {
+const handleLogout = async (): Promise<void> => {
   await logout()
   await router.push('/login')
 }

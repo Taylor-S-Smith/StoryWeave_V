@@ -9,36 +9,36 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: () => import('@/views/ReadingPage.vue'),
+      component: (): Promise<unknown> => import('@/views/ReadingPage.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/LoginPage.vue'),
+      component: (): Promise<unknown> => import('@/views/LoginPage.vue'),
     },
     {
       path: '/admin/pending',
       name: 'pending-approval',
-      component: () => import('@/views/admin/PendingApprovalPage.vue'),
+      component: (): Promise<unknown> => import('@/views/admin/PendingApprovalPage.vue'),
       meta: { requiresAuth: true, requiresAdmin: true },
     },
     {
       path: '/admin/story',
       name: 'story-view',
-      component: () => import('@/views/admin/StoryViewPage.vue'),
+      component: (): Promise<unknown> => import('@/views/admin/StoryViewPage.vue'),
       meta: { requiresAuth: true, requiresAdmin: true },
     },
     {
       path: '/admin/users',
       name: 'user-view',
-      component: () => import('@/views/admin/UserViewPage.vue'),
+      component: (): Promise<unknown> => import('@/views/admin/UserViewPage.vue'),
       meta: { requiresAuth: true, requiresAdmin: true },
     },
   ],
 })
 
-router.beforeEach(async (to: RouteLocationNormalized, _from, next) => {
+router.beforeEach(async (to: RouteLocationNormalized, _from, next): Promise<void> => {
   const {
     data: { session },
   } = await supabase.auth.getSession()

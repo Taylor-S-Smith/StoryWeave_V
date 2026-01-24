@@ -88,7 +88,7 @@
 import { ref, computed, onMounted } from 'vue'
 
 import { supabase } from '@/lib/supabase'
-import type { Project } from '@/types'
+import type { Project, UserProfile } from '@/types'
 
 interface UserWithContributions {
   id: string
@@ -105,7 +105,7 @@ const showContributionsModal = ref(false)
 const userContributions = ref<Project[]>([])
 const selectedUserName = ref('')
 
-const filteredUsers = computed(() => {
+const filteredUsers = computed((): UserWithContributions[] => {
   if (!searchQuery.value) return users.value
 
   const query = searchQuery.value.toLowerCase()
@@ -115,7 +115,7 @@ const filteredUsers = computed(() => {
   )
 })
 
-const loadUsers = async () => {
+const loadUsers = async (): Promise<void> => {
   loading.value = true
   try {
     // Get all user profiles
@@ -126,30 +126,29 @@ const loadUsers = async () => {
     if (profilesError) throw profilesError
 
     // Get user emails from auth (we'll need to query this differently)
-    // For now, just use profiles
+    // For now, just use profiles (|| [] for runtime null; Supabase types don't include null after error check)
     const usersWithContributions = await Promise.all(
-      (profiles as unknown[]).map(
-        async (profile: { id: string; display_name: string | null; role: string }) => {
-          // Count contributions (sections + choices)
-          const { count: sectionsCount } = await supabase
-            .from('story_sections')
-            .select('*', { count: 'exact', head: true })
-            .eq('author_id', profile.id)
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- data can be null at runtime
+      ((profiles || []) as UserProfile[]).map(async (profile): Promise<UserWithContributions> => {
+        // Count contributions (sections + choices)
+        const { count: sectionsCount } = await supabase
+          .from('story_sections')
+          .select('*', { count: 'exact', head: true })
+          .eq('author_id', profile.id)
 
-          const { count: choicesCount } = await supabase
-            .from('choices')
-            .select('*', { count: 'exact', head: true })
-            .eq('author_id', profile.id)
+        const { count: choicesCount } = await supabase
+          .from('choices')
+          .select('*', { count: 'exact', head: true })
+          .eq('author_id', profile.id)
 
-          return {
-            id: profile.id,
-            display_name: profile.display_name,
-            email: null, // Would need to get from auth.users
-            role: profile.role,
-            contributions: (sectionsCount ?? 0) + (choicesCount ?? 0),
-          }
-        },
-      ),
+        return {
+          id: profile.id,
+          display_name: profile.display_name,
+          email: null as string | null, // Would need to get from auth.users
+          role: profile.role,
+          contributions: (sectionsCount ?? 0) + (choicesCount ?? 0),
+        }
+      }),
     )
 
     users.value = usersWithContributions
@@ -160,7 +159,7 @@ const loadUsers = async () => {
   }
 }
 
-const viewUserContributions = async (userId: string) => {
+const viewUserContributions = async (userId: string): Promise<void> => {
   try {
     const { data, error } = await supabase.from('projects').select('*').eq('user_id', userId)
 

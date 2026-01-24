@@ -2,7 +2,7 @@ import { onMounted, onUnmounted } from 'vue'
 
 import { supabase } from '@/lib/supabase'
 
-export function useRealtime(table: string, callback: (payload: unknown) => void) {
+export function useRealtime(table: string, callback: (payload: unknown) => void): void {
   let channel: ReturnType<typeof supabase.channel> | null = null
 
   onMounted(() => {

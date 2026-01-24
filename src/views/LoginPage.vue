@@ -74,7 +74,7 @@ const displayName = ref('')
 const error = ref('')
 const loading = ref(false)
 
-const handleSubmit = async () => {
+const handleSubmit = async (): Promise<void> => {
   error.value = ''
   loading.value = true
 

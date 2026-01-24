@@ -37,7 +37,7 @@ const selectedProjectId = ref<string | null>(null)
 const loading = ref(true)
 let network: Network | null = null
 
-const loadStory = async () => {
+const loadStory = async (): Promise<void> => {
   loading.value = true
   try {
     let sections: StorySection[] = []
@@ -100,7 +100,7 @@ const loadStory = async () => {
   }
 }
 
-const loadApprovedProjects = async () => {
+const loadApprovedProjects = async (): Promise<void> => {
   try {
     const { data, error } = await supabase
       .from('projects')

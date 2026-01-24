@@ -1,1 +1,3 @@
+npm run typecheck &&
+npm run lint:check &&
 npx lint-staged

@@ -79,6 +79,8 @@ export default [
       ],
       'import/no-unresolved': 'error',
       'import/no-duplicates': 'error',
+      '@typescript-eslint/explicit-function-return-type': 'error',
+      '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
     },
   },
   {
@@ -140,6 +142,8 @@ export default [
       ],
       'import/no-unresolved': 'error',
       'import/no-duplicates': 'error',
+      '@typescript-eslint/explicit-function-return-type': 'error',
+      '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
     },
   },
 ]

@@ -161,7 +161,7 @@ const loadingProjects = ref(false)
 const newProjectName = ref('')
 const newProjectDescription = ref('')
 
-const getStatusBadgeClass = (status: string) => {
+const getStatusBadgeClass = (status: string): string => {
   switch (status) {
     case 'draft':
       return 'bg-secondary'
@@ -174,7 +174,7 @@ const getStatusBadgeClass = (status: string) => {
   }
 }
 
-const handleCreate = async () => {
+const handleCreate = async (): Promise<void> => {
   if (!user.value || !newProjectName.value) return
 
   try {
@@ -193,7 +193,7 @@ const handleCreate = async () => {
   }
 }
 
-const handleOpen = async (projectId: string) => {
+const handleOpen = async (projectId: string): Promise<void> => {
   try {
     await openProject(projectId)
     setMode('write')
@@ -208,7 +208,7 @@ const handleOpen = async (projectId: string) => {
   }
 }
 
-const handleSave = async () => {
+const handleSave = async (): Promise<void> => {
   if (!currentProject.value) return
 
   try {
@@ -221,7 +221,7 @@ const handleSave = async () => {
   }
 }
 
-const handleSubmit = async () => {
+const handleSubmit = async (): Promise<void> => {
   if (!currentProject.value) return
 
   if (
@@ -240,12 +240,12 @@ const handleSubmit = async () => {
   }
 }
 
-const handleClose = () => {
+const handleClose = (): void => {
   closeProject()
   setMode('read')
 }
 
-const loadUserProjects = async () => {
+const loadUserProjects = async (): Promise<void> => {
   if (!user.value) return
 
   loadingProjects.value = true
@@ -265,7 +265,7 @@ onMounted(() => {
 })
 
 // Reload projects when modal opens
-watch(showOpenModal, isOpen => {
+watch(showOpenModal, (isOpen): void => {
   if (isOpen) {
     void loadUserProjects()
   }

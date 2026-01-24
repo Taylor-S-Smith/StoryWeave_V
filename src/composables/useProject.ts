@@ -1,9 +1,22 @@
+import type { Ref } from 'vue'
 import { ref } from 'vue'
 
 import { supabase } from '@/lib/supabase'
 import type { Project, StorySection, Choice } from '@/types'
 
-export function useProject() {
+export function useProject(): {
+  currentProject: Ref<Project | null>
+  projectSections: Ref<StorySection[]>
+  projectChoices: Ref<Choice[]>
+  loadProjects: (userId: string) => Promise<Project[]>
+  createProject: (userId: string, name: string, description: string | null) => Promise<Project>
+  openProject: (projectId: string) => Promise<void>
+  saveProject: (lastEditedSectionId?: string | null) => Promise<void>
+  submitProject: () => Promise<void>
+  getApprovedContent: () => Promise<{ sections: StorySection[]; choices: Choice[] }>
+  getProjectContent: (projectId: string) => Promise<{ sections: StorySection[]; choices: Choice[] }>
+  closeProject: () => void
+} {
   const currentProject = ref<Project | null>(null)
   const projectSections = ref<StorySection[]>([])
   const projectChoices = ref<Choice[]>([])
@@ -40,7 +53,7 @@ export function useProject() {
     return data
   }
 
-  const openProject = async (projectId: string) => {
+  const openProject = async (projectId: string): Promise<void> => {
     // Load project
     const { data: project, error: projectError } = await supabase
       .from('projects')
@@ -70,7 +83,7 @@ export function useProject() {
     projectChoices.value = choices as Choice[]
   }
 
-  const saveProject = async (lastEditedSectionId?: string | null) => {
+  const saveProject = async (lastEditedSectionId?: string | null): Promise<void> => {
     if (!currentProject.value || currentProject.value.status !== 'draft') {
       throw new Error('Cannot save project: not in draft status')
     }
@@ -92,7 +105,7 @@ export function useProject() {
     currentProject.value.last_edited_section_id = updateData.last_edited_section_id
   }
 
-  const submitProject = async () => {
+  const submitProject = async (): Promise<void> => {
     if (!currentProject.value) {
       throw new Error('No project open')
     }
@@ -106,7 +119,10 @@ export function useProject() {
     currentProject.value.status = 'submitted'
   }
 
-  const getApprovedContent = async () => {
+  const getApprovedContent = async (): Promise<{
+    sections: StorySection[]
+    choices: Choice[]
+  }> => {
     // Get approved project IDs first
     const { data: approvedProjects, error: projectsError } = await supabase
       .from('projects')
@@ -141,7 +157,9 @@ export function useProject() {
     }
   }
 
-  const getProjectContent = async (projectId: string) => {
+  const getProjectContent = async (
+    projectId: string,
+  ): Promise<{ sections: StorySection[]; choices: Choice[] }> => {
     const { data: sections, error: sectionsError } = await supabase
       .from('story_sections')
       .select('*')
@@ -162,7 +180,7 @@ export function useProject() {
     }
   }
 
-  const closeProject = () => {
+  const closeProject = (): void => {
     currentProject.value = null
     projectSections.value = []
     projectChoices.value = []

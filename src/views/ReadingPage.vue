@@ -106,7 +106,7 @@ const currentSection = computed(() => {
         : approvedSections.value
 
     if (allSections.length > 0) {
-      return allSections[0]
+      return allSections[0] ?? null
     }
     return null
   }
@@ -130,26 +130,26 @@ const availableChoices = computed(() => {
   return allChoices.filter(c => c.from_section_id === currentSection.value?.id)
 })
 
-const isProjectSection = (section: StorySection) => {
-  return currentProject.value && section.project_id === currentProject.value.id
+const isProjectSection = (section: StorySection): boolean => {
+  return !!(currentProject.value && section.project_id === currentProject.value.id)
 }
 
-const isProjectChoice = (choice: Choice) => {
-  return currentProject.value && choice.project_id === currentProject.value.id
+const isProjectChoice = (choice: Choice): boolean => {
+  return !!(currentProject.value && choice.project_id === currentProject.value.id)
 }
 
-const formatContent = (content: string) => {
+const formatContent = (content: string): string => {
   return content.replace(/\n/g, '<br>')
 }
 
-const selectChoice = (choice: Choice) => {
+const selectChoice = (choice: Choice): void => {
   if (choice.to_section_id) {
     readingPath.value.push(currentSectionId.value || '')
     currentSectionId.value = choice.to_section_id
   }
 }
 
-const loadContent = async () => {
+const loadContent = async (): Promise<void> => {
   loading.value = true
   try {
     const content = await getApprovedContent()
@@ -169,8 +169,8 @@ const loadContent = async () => {
 
 // Watch for project changes in write mode
 watch(
-  [() => currentProject.value, () => mode.value],
-  async () => {
+  [(): typeof currentProject.value => currentProject.value, (): typeof mode.value => mode.value],
+  async (): Promise<void> => {
     if (mode.value === 'write' && currentProject.value) {
       // Project content is already loaded in useProject
       // Navigate to last edited section if available
@@ -196,7 +196,7 @@ useRealtime('choices', () => {
   void loadContent()
 })
 
-onMounted(async () => {
+onMounted(async (): Promise<void> => {
   await loadContent()
 
   // Auto-switch to write mode when project is opened

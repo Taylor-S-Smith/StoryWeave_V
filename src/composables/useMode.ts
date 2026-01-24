@@ -4,13 +4,17 @@ import type { ViewMode } from '@/types'
 
 const mode = ref<ViewMode>('read')
 
-export function useMode() {
-  const setMode = (newMode: ViewMode) => {
+export function useMode(): {
+  mode: typeof mode
+  setMode: (newMode: ViewMode) => void
+  toggleMode: () => void
+} {
+  const setMode = (newMode: ViewMode): void => {
     mode.value = newMode
     localStorage.setItem('viewMode', newMode)
   }
 
-  const toggleMode = () => {
+  const toggleMode = (): void => {
     setMode(mode.value === 'read' ? 'write' : 'read')
   }
 

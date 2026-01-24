@@ -42,7 +42,7 @@
           <div v-if="projectContent[project.id]">
             <h6>Sections:</h6>
             <div
-              v-for="section in projectContent[project.id].sections"
+              v-for="section in projectContent[project.id]?.sections ?? []"
               :key="section.id"
               class="card mb-2"
             >
@@ -53,7 +53,7 @@
 
             <h6 class="mt-3">Choices:</h6>
             <div
-              v-for="choice in projectContent[project.id].choices"
+              v-for="choice in projectContent[project.id]?.choices ?? []"
               :key="choice.id"
               class="card mb-2"
             >
@@ -89,7 +89,7 @@ const projectContent = ref<Record<string, { sections: StorySection[]; choices: C
 const loading = ref(true)
 const processing = ref(false)
 
-const loadPendingProjects = async () => {
+const loadPendingProjects = async (): Promise<void> => {
   loading.value = true
   try {
     const { data, error } = await supabase
@@ -113,7 +113,7 @@ const loadPendingProjects = async () => {
   }
 }
 
-const approveProject = async (projectId: string) => {
+const approveProject = async (projectId: string): Promise<void> => {
   if (!confirm('Are you sure you want to approve this project?')) return
 
   processing.value = true
@@ -134,7 +134,7 @@ const approveProject = async (projectId: string) => {
   }
 }
 
-const rejectProject = async (projectId: string) => {
+const rejectProject = async (projectId: string): Promise<void> => {
   if (!confirm('Are you sure you want to reject this project? It will be set back to draft.'))
     return
 

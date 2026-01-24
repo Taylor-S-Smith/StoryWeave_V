@@ -203,12 +203,12 @@ const allSections = computed(() => {
   return [...approvedSections.value, ...projectSections.value]
 })
 
-const loadApprovedSections = async () => {
+const loadApprovedSections = async (): Promise<void> => {
   const content = await getApprovedContent()
   approvedSections.value = content.sections
 }
 
-const addSection = async () => {
+const addSection = async (): Promise<void> => {
   if (!currentProject.value || !user.value || !newSectionContent.value) return
 
   try {
@@ -232,7 +232,7 @@ const addSection = async () => {
   }
 }
 
-const updateSection = async (section: StorySection) => {
+const updateSection = async (section: StorySection): Promise<void> => {
   try {
     const { error } = await supabase
       .from('story_sections')
@@ -245,7 +245,7 @@ const updateSection = async (section: StorySection) => {
   }
 }
 
-const deleteSection = async (sectionId: string) => {
+const deleteSection = async (sectionId: string): Promise<void> => {
   if (!confirm('Are you sure you want to delete this section?')) return
 
   try {
@@ -259,7 +259,7 @@ const deleteSection = async (sectionId: string) => {
   }
 }
 
-const addChoice = async () => {
+const addChoice = async (): Promise<void> => {
   if (!currentProject.value || !user.value || !newChoiceText.value) return
 
   try {
@@ -287,7 +287,7 @@ const addChoice = async () => {
   }
 }
 
-const updateChoice = async (choice: Choice) => {
+const updateChoice = async (choice: Choice): Promise<void> => {
   try {
     const { error } = await supabase
       .from('choices')
@@ -304,7 +304,7 @@ const updateChoice = async (choice: Choice) => {
   }
 }
 
-const deleteChoice = async (choiceId: string) => {
+const deleteChoice = async (choiceId: string): Promise<void> => {
   if (!confirm('Are you sure you want to delete this choice?')) return
 
   try {
