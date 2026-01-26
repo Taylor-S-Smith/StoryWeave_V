@@ -44,8 +44,7 @@
           </div>
           <div v-else-if="mode === 'write'" class="badge bg-success mb-2">Approved Content</div>
 
-          <!-- eslint-disable-next-line vue/no-v-html -->
-          <div class="story-content" v-html="formatContent(currentSection.content)"></div>
+          <div class="story-content">{{ currentSection.content }}</div>
         </div>
       </div>
 
@@ -97,26 +96,17 @@ const currentSectionId = ref<string | null>(null)
 const readingPath = ref<string[]>([])
 const loading = ref(true)
 
+const allSections = computed(() =>
+  mode.value === 'write' && currentProject.value
+    ? [...approvedSections.value, ...projectSections.value]
+    : approvedSections.value,
+)
+
 const currentSection = computed(() => {
   if (!currentSectionId.value) {
-    // Find first section (start of story)
-    const allSections =
-      mode.value === 'write' && currentProject.value
-        ? [...approvedSections.value, ...projectSections.value]
-        : approvedSections.value
-
-    if (allSections.length > 0) {
-      return allSections[0] ?? null
-    }
-    return null
+    return allSections.value.length > 0 ? (allSections.value[0] ?? null) : null
   }
-
-  const allSections =
-    mode.value === 'write' && currentProject.value
-      ? [...approvedSections.value, ...projectSections.value]
-      : approvedSections.value
-
-  return allSections.find(s => s.id === currentSectionId.value) || null
+  return allSections.value.find(s => s.id === currentSectionId.value) || null
 })
 
 const availableChoices = computed(() => {
@@ -138,14 +128,16 @@ const isProjectChoice = (choice: Choice): boolean => {
   return !!(currentProject.value && choice.project_id === currentProject.value.id)
 }
 
-const formatContent = (content: string): string => {
-  return content.replace(/\n/g, '<br>')
-}
-
 const selectChoice = (choice: Choice): void => {
   if (choice.to_section_id) {
     readingPath.value.push(currentSectionId.value || '')
     currentSectionId.value = choice.to_section_id
+  }
+}
+
+const navigateToLastEditedSection = (): void => {
+  if (currentProject.value?.last_edited_section_id) {
+    currentSectionId.value = currentProject.value.last_edited_section_id
   }
 }
 
@@ -169,14 +161,10 @@ const loadContent = async (): Promise<void> => {
 
 // Watch for project changes in write mode
 watch(
-  [(): typeof currentProject.value => currentProject.value, (): typeof mode.value => mode.value],
+  [currentProject, mode],
   async (): Promise<void> => {
     if (mode.value === 'write' && currentProject.value) {
-      // Project content is already loaded in useProject
-      // Navigate to last edited section if available
-      if (currentProject.value.last_edited_section_id) {
-        currentSectionId.value = currentProject.value.last_edited_section_id
-      }
+      navigateToLastEditedSection()
     }
     await loadContent()
   },
@@ -202,10 +190,7 @@ onMounted(async (): Promise<void> => {
   // Auto-switch to write mode when project is opened
   if (currentProject.value) {
     setMode('write')
-    // Navigate to last edited section if available
-    if (currentProject.value.last_edited_section_id) {
-      currentSectionId.value = currentProject.value.last_edited_section_id
-    }
+    navigateToLastEditedSection()
   }
 })
 </script>

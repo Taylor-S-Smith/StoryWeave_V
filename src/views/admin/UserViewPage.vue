@@ -88,7 +88,14 @@
 import { ref, computed, onMounted } from 'vue'
 
 import { supabase } from '@/lib/supabase'
-import type { Project, UserProfile } from '@/types'
+import type { Project } from '@/types'
+
+interface UserWithEmail {
+  id: string
+  display_name: string | null
+  email: string | null
+  role: 'admin' | 'user'
+}
 
 interface UserWithContributions {
   id: string
@@ -118,34 +125,33 @@ const filteredUsers = computed((): UserWithContributions[] => {
 const loadUsers = async (): Promise<void> => {
   loading.value = true
   try {
-    // Get all user profiles
-    const { data: profiles, error: profilesError } = await supabase
-      .from('user_profiles')
-      .select('*')
+    // Get users with emails from database function (admin only)
+    const rpcResult = await supabase.rpc('get_users_with_emails')
 
-    if (profilesError) throw profilesError
+    if (rpcResult.error) throw rpcResult.error
 
-    // Get user emails from auth (we'll need to query this differently)
-    // For now, just use profiles (|| [] for runtime null; Supabase types don't include null after error check)
+    // Type assertion for RPC result
+    const typedUsers = rpcResult.data ? (rpcResult.data as unknown as UserWithEmail[]) : []
+
+    // Count contributions for each user
     const usersWithContributions = await Promise.all(
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- data can be null at runtime
-      ((profiles || []) as UserProfile[]).map(async (profile): Promise<UserWithContributions> => {
+      typedUsers.map(async (user): Promise<UserWithContributions> => {
         // Count contributions (sections + choices)
         const { count: sectionsCount } = await supabase
           .from('story_sections')
           .select('*', { count: 'exact', head: true })
-          .eq('author_id', profile.id)
+          .eq('author_id', user.id)
 
         const { count: choicesCount } = await supabase
           .from('choices')
           .select('*', { count: 'exact', head: true })
-          .eq('author_id', profile.id)
+          .eq('author_id', user.id)
 
         return {
-          id: profile.id,
-          display_name: profile.display_name,
-          email: null as string | null, // Would need to get from auth.users
-          role: profile.role,
+          id: user.id,
+          display_name: user.display_name,
+          email: user.email,
+          role: user.role,
           contributions: (sectionsCount ?? 0) + (choicesCount ?? 0),
         }
       }),
